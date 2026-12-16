@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NXT innovations // Smart Agri Monitor</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --void:#07040F;
+    --panel:rgba(24,18,46,0.55);
+    --line:rgba(255,255,255,0.09);
+    --line-bright:rgba(255,255,255,0.18);
+    --text:#F4F1FF;
+    --dim:#9C90C4;
+    --dim-2:#665A8C;
+
+    --violet:#8B5CF6;
+    --magenta:#FF3EC9;
+    --cyan:#25E5C8;
+    --leaf:#7CDB5A;
+    --amber:#FFB020;
+    --alert:#FF2D6B;
+    --alert-dim:rgba(255,45,107,0.16);
+
+    --grad-brand: linear-gradient(120deg, var(--violet), var(--magenta) 55%, var(--cyan));
+    --grad-live: linear-gradient(90deg, var(--leaf), var(--cyan));
+
+    --mono:'JetBrains Mono', monospace;
+    --display:'Outfit', sans-serif;
+    --sans:'Inter', sans-serif;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ -webkit-tap-highlight-color:transparent; }
+
+  body{
+    background:var(--void);
+    color:var(--text); font-family:var(--sans); min-height:100vh;
+    padding:18px; line-height:1.4; position:relative; overflow-x:hidden;
+  }
+
+  .orb{ position:fixed; border-radius:50%; filter:blur(70px); pointer-events:none; z-index:0; opacity:.5; }
+  .orb-1{ width:480px; height:480px; top:-180px; left:-140px; background:radial-gradient(circle, var(--violet), transparent 70%); animation:drift1 22s ease-in-out infinite; }
+  .orb-2{ width:420px; height:420px; top:20%; right:-160px; background:radial-gradient(circle, var(--leaf), transparent 70%); animation:drift2 26s ease-in-out infinite; }
+  .orb-3{ width:380px; height:380px; bottom:-160px; left:20%; background:radial-gradient(circle, var(--cyan), transparent 70%); animation:drift3 30s ease-in-out infinite; }
+  @keyframes drift1{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(60px,50px); } }
+  @keyframes drift2{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(-50px,60px); } }
+  @keyframes drift3{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(40px,-40px); } }
+
+  .wrap{ max-width:1180px; margin:0 auto; position:relative; z-index:1; }
+  ::selection{ background:var(--magenta); color:#0A0510; }
+
+  .nameplate{
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;
+    background:var(--panel); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--line); border-radius:18px;
+    padding:20px 26px; margin-bottom:16px;
+    position:relative; overflow:hidden;
+  }
+  .nameplate::after{
+    content:""; position:absolute; inset:0; border-radius:18px; padding:1px;
+    background:var(--grad-brand); opacity:.35;
+    -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none;
+  }
+  .brandmark{ display:flex; align-items:center; gap:14px; }
+  .brand-glyph{
+    width:46px; height:46px; border-radius:13px; flex-shrink:0; position:relative;
+    background:var(--grad-brand); background-size:220% 220%; animation:gradShift 6s ease infinite;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--display); font-weight:900; font-size:17px; color:#0A0510;
+    box-shadow:0 0 30px rgba(139,92,246,0.55), 0 0 60px rgba(124,219,90,0.25);
+  }
+  @keyframes gradShift{ 0%,100%{ background-position:0% 50%; } 50%{ background-position:100% 50%; } }
+  .brand-text .eyebrow{
+    font-family:var(--mono); font-size:10px; letter-spacing:.32em; color:var(--dim);
+    text-transform:uppercase;
+  }
+  .brand-text h1{
+    font-family:var(--display); font-weight:800; font-size:26px; letter-spacing:-.01em;
+    background:var(--grad-brand); background-size:220% 220%; animation:gradShift 6s ease infinite;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    margin-top:2px;
+  }
+  .brand-text .sub{ font-family:var(--sans); font-size:12.5px; color:var(--dim); margin-top:2px; font-weight:500; }
+
+  .conn-status{ display:flex; align-items:center; gap:9px; font-family:var(--mono); font-size:11.5px;
+    letter-spacing:.06em; color:var(--dim); background:rgba(0,0,0,0.35); border:1px solid var(--line);
+    padding:10px 18px; border-radius:26px; }
+  .dot{ width:8px; height:8px; border-radius:50%; background:var(--dim-2); flex-shrink:0; }
+  .conn-status.live .dot{ background:var(--cyan); box-shadow:0 0 12px var(--cyan); animation:pulse 1.4s infinite; }
+  .conn-status.live{ color:var(--cyan); border-color:rgba(37,229,200,.35); }
+  .conn-status.offline .dot{ background:var(--alert); }
+  .conn-status.offline{ color:var(--alert); border-color:rgba(255,45,107,.35); }
+  @keyframes pulse{ 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:.35; transform:scale(1.3); } }
+
+  /* ---------- DRY SOIL BANNER ---------- */
+  #dryBanner{ display:none; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    background:linear-gradient(90deg, rgba(255,176,32,.22), rgba(255,45,107,.24), rgba(255,176,32,.22));
+    background-size:200% 100%; animation:bannerGrad 2s linear infinite;
+    border:1px solid var(--amber); color:#FFEFD1; font-family:var(--mono); font-weight:700;
+    letter-spacing:.04em; padding:18px 24px; border-radius:16px; margin-bottom:16px; font-size:13.5px; }
+  @keyframes bannerGrad{ 0%{ background-position:0% 0%; } 100%{ background-position:200% 0%; } }
+  #dryBanner .msg{ display:flex; align-items:center; gap:10px; }
+  #dryBanner .msg .ic{ font-size:19px; }
+  .banner-actions{ display:flex; gap:8px; }
+  .banner-actions button{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.06em;
+    border:none; padding:10px 18px; border-radius:9px; cursor:pointer; font-weight:800;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  #bannerPumpBtn{ background:var(--grad-live); color:#0A0510; }
+  #bannerDismissBtn{ background:rgba(0,0,0,0.4); color:var(--text); border:1px solid var(--line-bright) !important; }
+  .banner-actions button:hover{ transform:translateY(-2px) scale(1.03); }
+
+  /* ---------- LIVE CHART ---------- */
+  .wave-panel{
+    background:var(--panel); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--line); border-radius:18px;
+    padding:0; margin-bottom:16px; overflow:hidden; position:relative;
+  }
+  .wave-head{
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;
+    padding:18px 24px 0 24px;
+  }
+  .wave-head .k{ font-family:var(--mono); font-size:10.5px; letter-spacing:.22em; color:var(--dim); text-transform:uppercase; }
+  .legend{ display:flex; gap:16px; }
+  .legend-item{ display:flex; align-items:center; gap:7px; font-family:var(--mono); font-size:11px; color:var(--dim); }
+  .legend-dot{ width:9px; height:9px; border-radius:3px; }
+  canvas#waveCanvas{ width:100%; height:160px; display:block; }
+  .wave-foot{ display:flex; justify-content:space-between; padding:0 24px 16px 24px; font-family:var(--mono); font-size:10px; color:var(--dim-2); letter-spacing:.08em; }
+
+  .stat-strip{ display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-bottom:16px; }
+  .stat{ background:var(--panel); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--line); border-radius:14px; padding:16px 18px;
+    transition:transform .2s ease, border-color .2s ease; }
+  .stat:hover{ transform:translateY(-3px); border-color:var(--line-bright); }
+  .stat .label{ font-family:var(--mono); font-size:10px; letter-spacing:.18em; color:var(--dim); text-transform:uppercase; }
+  .stat .value{ font-family:var(--display); font-size:22px; font-weight:700; margin-top:7px; color:var(--text); }
+  .stat .value.warn{ color:var(--amber); }
+  .stat .value.ok{ color:var(--leaf); text-shadow:0 0 12px rgba(124,219,90,.4); }
+  .stat .value.danger{ color:var(--alert); text-shadow:0 0 12px rgba(255,45,107,.5); }
+
+  .grid{ display:grid; grid-template-columns:1.1fr 1fr; gap:16px; }
+  .panel{ background:var(--panel); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+  .panel-head{ display:flex; justify-content:space-between; align-items:center; padding:15px 22px;
+    border-bottom:1px solid var(--line); font-family:var(--mono); font-size:10.5px; letter-spacing:.16em;
+    color:var(--dim); text-transform:uppercase; }
+  .panel-head .count{ color:var(--dim-2); }
+
+  .status-box{ padding:28px 20px 10px 20px; display:flex; align-items:center; gap:24px; flex-wrap:wrap; justify-content:center; }
+  .ring-wrap{ position:relative; width:140px; height:140px; flex-shrink:0; }
+  .ring-wrap svg{ width:100%; height:100%; transform:rotate(-90deg); }
+  .ring-bg{ fill:none; stroke:rgba(255,255,255,0.06); stroke-width:9; }
+  .ring-fg{ fill:none; stroke:url(#ringGrad); stroke-width:9; stroke-linecap:round;
+    transition:stroke-dashoffset .4s ease; filter:drop-shadow(0 0 8px rgba(124,219,90,.6)); }
+  .ring-fg.danger{ filter:drop-shadow(0 0 10px rgba(255,45,107,.7)); }
+  .ring-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .ring-center .glyph{ font-size:26px; font-family:var(--display); font-weight:800; }
+  .status-copy{ flex:1; min-width:150px; }
+  .status-copy .reading{ font-family:var(--display); font-size:29px; font-weight:800; letter-spacing:-.01em;
+    background:var(--grad-live); -webkit-background-clip:text; background-clip:text; color:transparent; line-height:1.15; }
+  .status-copy .reading.danger{ background:linear-gradient(90deg, var(--alert), var(--amber)); -webkit-background-clip:text; background-clip:text; }
+  .status-copy .sub{ font-family:var(--sans); font-size:13px; color:var(--dim); margin-top:6px; }
+
+  .sensor-list{ padding:18px 22px; display:flex; flex-direction:column; gap:13px; }
+  .sensor-row{ display:flex; justify-content:space-between; align-items:baseline; }
+  .sensor-row .k{ font-family:var(--mono); font-size:11px; color:var(--dim); letter-spacing:.08em; }
+  .sensor-row .v{ font-family:var(--mono); font-size:15px; font-weight:600; }
+
+  .divider{ border-top:1px solid var(--line); }
+
+  /* pump control */
+  .pump-box{ padding:18px 22px; }
+  .pump-toggle{
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:14px;
+    background:rgba(0,0,0,0.35); border:1px solid var(--line-bright); border-radius:14px;
+    padding:16px 20px; cursor:pointer; transition:border-color .15s ease, background .15s ease;
+  }
+  .pump-toggle:hover{ border-color:var(--leaf); }
+  .pump-toggle .p-left{ display:flex; align-items:center; gap:12px; }
+  .pump-toggle .p-ic{ font-size:22px; }
+  .pump-toggle .p-label{ font-family:var(--mono); font-size:11px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; }
+  .pump-toggle .p-state{ font-family:var(--display); font-weight:800; font-size:17px; margin-top:2px; }
+  .pump-toggle .p-state.on{ color:var(--leaf); }
+  .pump-toggle .p-state.off{ color:var(--dim); }
+  .p-switch{ width:52px; height:28px; border-radius:16px; background:rgba(255,255,255,0.08); position:relative; flex-shrink:0; transition:background .2s ease; }
+  .p-switch.on{ background:var(--grad-live); }
+  .p-switch::after{ content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:transform .2s ease; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .p-switch.on::after{ transform:translateX(24px); }
+
+  .contact-row{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .contact-row .k{ font-family:var(--mono); font-size:11px; color:var(--dim); letter-spacing:.08em; }
+  .contact-controls{ display:flex; gap:8px; }
+  input[type="tel"], input[type="number"]{
+    font-family:var(--mono); font-size:13px; background:rgba(0,0,0,0.35); color:var(--text);
+    border:1px solid var(--line); border-radius:9px; padding:9px 13px; width:150px;
+    transition:border-color .15s ease;
+  }
+  input[type="tel"]:focus, input[type="number"]:focus{ outline:none; border-color:var(--violet); }
+  .save-btn{
+    font-family:var(--mono); font-size:11px; letter-spacing:.05em; background:var(--grad-brand); color:#0A0510;
+    border:none; padding:9px 16px; border-radius:9px; cursor:pointer; font-weight:800;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .save-btn:hover{ transform:translateY(-2px); box-shadow:0 6px 16px rgba(139,92,246,.4); }
+  .field-status{ font-family:var(--mono); font-size:11px; color:var(--dim); min-height:14px; margin-top:8px; }
+
+  .history-list{ padding:6px 0; max-height:400px; overflow-y:auto; }
+  .history-list::-webkit-scrollbar{ width:6px; }
+  .history-list::-webkit-scrollbar-thumb{ background:var(--line-bright); border-radius:3px; }
+  .history-item{ display:flex; align-items:center; gap:12px; padding:15px 22px;
+    border-bottom:1px solid var(--line); transition:background .15s ease; }
+  .history-item:hover{ background:rgba(255,255,255,0.03); }
+  .history-item:last-child{ border-bottom:none; }
+  .history-item .h-ic{
+    width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; font-size:15px;
+  }
+  .history-item .h-ic.dry{ background:var(--alert-dim); color:var(--alert); box-shadow:0 0 14px rgba(255,45,107,.25); }
+  .history-item .h-ic.pump{ background:rgba(124,219,90,0.16); color:var(--leaf); box-shadow:0 0 14px rgba(124,219,90,.25); }
+  .history-item .h-body{ flex:1; min-width:0; }
+  .history-item .h-tag{ font-family:var(--mono); font-size:11.5px; font-weight:700; letter-spacing:.04em; }
+  .history-item .h-ic.dry ~ .h-body .h-tag{ color:var(--alert); }
+  .history-item .h-ic.pump ~ .h-body .h-tag{ color:var(--leaf); }
+  .history-item .h-time{ font-family:var(--mono); font-size:11px; color:var(--dim); margin-top:2px; }
+  .history-item .h-ago{ font-family:var(--mono); font-size:10.5px; color:var(--dim-2); flex-shrink:0; text-align:right; }
+  .history-empty{ padding:38px 20px; text-align:center; font-family:var(--mono); font-size:12px; color:var(--dim); }
+  .history-empty .big{ font-size:26px; display:block; margin-bottom:10px; opacity:.5; }
+
+  footer{ margin-top:20px; text-align:center; font-family:var(--mono); font-size:10.5px; color:var(--dim-2);
+    letter-spacing:.06em; padding-bottom:6px; }
+  footer span{ color:var(--dim); }
+
+  @media (max-width:860px){
+    .grid{ grid-template-columns:1fr; }
+    .stat-strip{ grid-template-columns:repeat(2,1fr); }
+  }
+  @media (max-width:520px){
+    .nameplate{ padding:18px 20px; }
+    .brand-text h1{ font-size:21px; }
+  }
+  @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+
+  :focus-visible{ outline:2px solid var(--violet); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="wrap">
+
+  <div class="nameplate">
+    <div class="brandmark">
+      <div class="brand-glyph">AG</div>
+      <div class="brand-text">
+        <div class="eyebrow">Live Telemetry</div>
+        <h1>NXT innovations</h1>
+        <div class="sub">Smart Agriculture · Field Monitor</div>
+      </div>
+    </div>
+    <div id="connStatus" class="conn-status offline">
+      <span class="dot"></span>
+      <span id="connText">CONNECTING…</span>
+    </div>
+  </div>
+
+  <div id="dryBanner">
+    <span class="msg"><span class="ic">🌵</span> SOIL IS DRY — SMS ALERT SENT TO FIELD CONTACT</span>
+    <div class="banner-actions">
+      <button id="bannerPumpBtn">TURN PUMP ON</button>
+      <button id="bannerDismissBtn">DISMISS</button>
+    </div>
+  </div>
+
+  <div class="wave-panel">
+    <div class="wave-head">
+      <span class="k">Field Conditions · Live Trend</span>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:var(--leaf)"></span>Soil moisture %</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--cyan)"></span>Air quality (raw)</div>
+      </div>
+    </div>
+    <canvas id="waveCanvas"></canvas>
+    <div class="wave-foot">
+      <span>← history</span>
+      <span id="thresholdLabel">DRY THRESHOLD ~ 30%</span>
+      <span>now →</span>
+    </div>
+  </div>
+
+  <div class="stat-strip">
+    <div class="stat"><div class="label">Soil Moisture</div><div class="value" id="soilVal">-- %</div></div>
+    <div class="stat"><div class="label">Air Quality</div><div class="value" id="airVal">-- raw</div></div>
+    <div class="stat"><div class="label">Pump</div><div class="value" id="pumpVal">--</div></div>
+    <div class="stat"><div class="label">Last Update</div><div class="value" id="lastUpdateVal" style="font-size:16px;">--</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-head"><span>Field Status</span></div>
+
+      <div class="status-box">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 140 140">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#7CDB5A"/>
+                <stop offset="100%" stop-color="#25E5C8"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="70" cy="70" r="59"></circle>
+            <circle class="ring-fg" id="ringFg" cx="70" cy="70" r="59"
+              stroke-dasharray="370.8" stroke-dashoffset="370.8"></circle>
+          </svg>
+          <div class="ring-center">
+            <span class="glyph" id="ringGlyph">💧</span>
+          </div>
+        </div>
+        <div class="status-copy">
+          <div class="reading" id="bigStatus">--</div>
+          <div class="sub" id="bigStatusSub">Waiting for device data</div>
+        </div>
+      </div>
+
+      <div class="sensor-list">
+        <div class="sensor-row"><span class="k">SOIL MOISTURE</span><span class="v" id="soilRow">-- %</span></div>
+        <div class="sensor-row"><span class="k">AIR QUALITY (MQ135)</span><span class="v" id="airRow">-- raw</span></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="pump-box">
+        <div class="pump-toggle" id="pumpToggle">
+          <div class="p-left">
+            <span class="p-ic">🚿</span>
+            <div>
+              <div class="p-label">Water Pump</div>
+              <div class="p-state off" id="pumpStateLabel">OFF</div>
+            </div>
+          </div>
+          <div class="p-switch" id="pumpSwitch"></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="sensor-list">
+        <div class="contact-row">
+          <span class="k">ALERT PHONE</span>
+          <div class="contact-controls">
+            <input id="phoneInput" type="tel" placeholder="+9779800000000">
+            <button class="save-btn" id="savePhoneBtn">SAVE</button>
+          </div>
+        </div>
+        <div class="contact-row" style="margin-top:12px;">
+          <span class="k">REPORT PHONE</span>
+          <div class="contact-controls">
+            <input id="reportPhoneInput" type="tel" placeholder="+9779800000000">
+            <button class="save-btn" id="saveReportPhoneBtn">SAVE</button>
+          </div>
+        </div>
+        <div class="contact-row" style="margin-top:12px;">
+          <span class="k">DRY THRESHOLD</span>
+          <div class="contact-controls">
+            <input id="thresholdInput" type="number" min="0" max="100" placeholder="30">
+            <button class="save-btn" id="saveThresholdBtn">SAVE</button>
+          </div>
+        </div>
+        <div id="fieldStatus" class="field-status"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span>Activity Log</span><span class="count" id="historyCount">0 events</span></div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty"><span class="big">◎</span>No events recorded yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>DATA SOURCE: <span>FIREBASE REALTIME DATABASE</span> &nbsp;·&nbsp; PATH: <span>/smart_agri/device1</span> &nbsp;·&nbsp; NXT innovations © 2026</footer>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+  // ---- Firebase config: replace with YOUR project's values (Firebase Console -> Project Settings) ----
+  const firebaseConfig = {
+  apiKey: "AIzaSyDKs5VqF5iVdGv_kBcR81TXP37SuZjhpEw",
+  authDomain: "nxt-innovation.firebaseapp.com",
+  databaseURL: "https://nxt-innovation-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "nxt-innovation",
+  storageBucket: "nxt-innovation.firebasestorage.app",
+  messagingSenderId: "965773616366",
+  appId: "1:965773616366:web:ae5d0099f84d8f9707bfff",
+  measurementId: "G-YSV0B8MX2R"
+  };
+
+  const DB_PATH = "smart_agri/device1"; // matches ESP32 sketch's DB_PATH
+  let dryThreshold = 30; // % — overwritten once config/dry_threshold loads from Firebase
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  const dataRef = db.ref(DB_PATH);
+  const historyRef = db.ref(DB_PATH + "/history");
+
+  // ---------------- Connection status ----------------
+  const connStatusEl = document.getElementById('connStatus');
+  const connTextEl = document.getElementById('connText');
+  let lastPacketTime = null;
+  const STALE_AFTER_MS = 20000; // ESP32 pushes every ~8s; flag offline after 20s silence
+
+  function setLive(isLive){
+    if(isLive){
+      connStatusEl.classList.add('live'); connStatusEl.classList.remove('offline');
+      connTextEl.textContent = 'LIVE';
+    } else {
+      connStatusEl.classList.remove('live'); connStatusEl.classList.add('offline');
+      connTextEl.textContent = 'OFFLINE';
+    }
+  }
+
+  setInterval(() => {
+    if(lastPacketTime && (Date.now() - lastPacketTime > STALE_AFTER_MS)) setLive(false);
+  }, 3000);
+
+  function timeAgo(ts){
+    const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if(diff < 5) return 'just now';
+    if(diff < 60) return diff + 's ago';
+    if(diff < 3600) return Math.floor(diff/60) + 'm ago';
+    if(diff < 86400) return Math.floor(diff/3600) + 'h ago';
+    return Math.floor(diff/86400) + 'd ago';
+  }
+
+  const lastUpdateVal = document.getElementById('lastUpdateVal');
+  setInterval(() => { if(lastPacketTime) lastUpdateVal.textContent = timeAgo(lastPacketTime); }, 1000);
+
+  // ---------------- Live trend chart (soil moisture + air quality) ----------------
+  const waveCanvas = document.getElementById('waveCanvas');
+  const waveCtx = waveCanvas.getContext('2d');
+  const WAVE_POINTS = 120;
+  let soilBuffer = new Array(WAVE_POINTS).fill(0);
+  let airBuffer = new Array(WAVE_POINTS).fill(0);
+  let latestSoil = 0, latestAir = 0;
+
+  function sizeCanvas(){
+    const rect = waveCanvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    waveCanvas.width = rect.width * dpr;
+    waveCanvas.height = rect.height * dpr;
+    waveCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', sizeCanvas);
+
+  function drawLine(buffer, maxScale, w, h, color, glow){
+    const stepX = w / (WAVE_POINTS - 1);
+    waveCtx.beginPath();
+    buffer.forEach((v, i) => {
+      const x = i * stepX;
+      const y = h - (v / maxScale) * (h - 20) - 10;
+      if(i === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+    });
+    waveCtx.strokeStyle = color;
+    waveCtx.lineWidth = 2.5;
+    waveCtx.lineJoin = 'round';
+    waveCtx.shadowColor = glow;
+    waveCtx.shadowBlur = 10;
+    waveCtx.stroke();
+    waveCtx.shadowBlur = 0;
+  }
+
+  function drawWave(){
+    const rect = waveCanvas.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    waveCtx.clearRect(0, 0, w, h);
+
+    // dry threshold reference line (soil % scale, 0-100)
+    const threshY = h - (dryThreshold / 100) * (h - 20) - 10;
+    waveCtx.strokeStyle = 'rgba(255,176,32,0.4)';
+    waveCtx.setLineDash([4, 5]);
+    waveCtx.lineWidth = 1;
+    waveCtx.beginPath();
+    waveCtx.moveTo(0, threshY);
+    waveCtx.lineTo(w, threshY);
+    waveCtx.stroke();
+    waveCtx.setLineDash([]);
+
+    drawLine(soilBuffer, 100, w, h, '#7CDB5A', 'rgba(124,219,90,0.6)');
+    const airMax = Math.max(200, ...airBuffer);
+    drawLine(airBuffer, airMax, w, h, '#25E5C8', 'rgba(37,229,200,0.6)');
+  }
+
+  function pushSample(){
+    soilBuffer.push(latestSoil); if(soilBuffer.length > WAVE_POINTS) soilBuffer.shift();
+    airBuffer.push(latestAir); if(airBuffer.length > WAVE_POINTS) airBuffer.shift();
+    drawWave();
+  }
+  setInterval(pushSample, 1000);
+
+  // ---------------- Status ring ----------------
+  const ringFg = document.getElementById('ringFg');
+  const ringGlyph = document.getElementById('ringGlyph');
+  const RING_CIRC = 370.8;
+
+  function updateRing(soilPercent, isDry){
+    const pct = Math.min(1, Math.max(0, soilPercent / 100));
+    const offset = RING_CIRC - pct * RING_CIRC;
+    ringFg.style.strokeDashoffset = offset;
+    if(isDry){
+      ringFg.classList.add('danger');
+      ringGlyph.textContent = '⚠';
+    } else {
+      ringFg.classList.remove('danger');
+      ringGlyph.textContent = '💧';
+    }
+  }
+
+  // ---------------- Pump control ----------------
+  const pumpToggle = document.getElementById('pumpToggle');
+  const pumpSwitch = document.getElementById('pumpSwitch');
+  const pumpStateLabel = document.getElementById('pumpStateLabel');
+  const pumpVal = document.getElementById('pumpVal');
+  let currentPumpState = false;
+
+  function renderPumpState(on){
+    currentPumpState = on;
+    pumpSwitch.classList.toggle('on', on);
+    pumpStateLabel.textContent = on ? 'ON' : 'OFF';
+    pumpStateLabel.className = 'p-state ' + (on ? 'on' : 'off');
+    pumpVal.textContent = on ? 'ON' : 'OFF';
+    pumpVal.className = 'value ' + (on ? 'ok' : '');
+  }
+
+  function setPump(on){
+    dataRef.child('controls/pump').set(on);
+  }
+
+  pumpToggle.addEventListener('click', () => setPump(!currentPumpState));
+
+  // ---------------- Main data listener ----------------
+  let prevIsDry = false;
+  let hasReceivedData = false;
+
+  dataRef.on('value', (snapshot) => {
+    const d = snapshot.val();
+    lastPacketTime = Date.now();
+    setLive(true);
+    hasReceivedData = true;
+
+    if(!d){
+      document.getElementById('bigStatus').textContent = 'AWAITING DATA';
+      document.getElementById('bigStatusSub').textContent = 'Connected to Firebase, no readings received yet';
+      return;
+    }
+
+    const soilPercent = Number(d.sensors?.soil_moisture ?? 0);
+    const airRaw = Number(d.sensors?.air_quality ?? 0);
+    const pump = Boolean(d.controls?.pump);
+    const alertPhone = d.config?.alert_phone ?? '';
+    const reportPhone = d.config?.report_phone ?? '';
+    const threshold = Number(d.config?.dry_threshold ?? dryThreshold);
+
+    dryThreshold = threshold || dryThreshold;
+    document.getElementById('thresholdLabel').textContent = 'DRY THRESHOLD ~ ' + dryThreshold + '%';
+
+    latestSoil = soilPercent;
+    latestAir = airRaw;
+
+    document.getElementById('soilVal').textContent = soilPercent + ' %';
+    document.getElementById('airVal').textContent = airRaw + ' raw';
+    document.getElementById('soilRow').textContent = soilPercent + ' %';
+    document.getElementById('airRow').textContent = airRaw + ' raw';
+
+    // Only overwrite inputs if the user isn't actively editing them
+    const phoneInput = document.getElementById('phoneInput');
+    if (document.activeElement !== phoneInput) phoneInput.value = alertPhone;
+    const reportPhoneInput = document.getElementById('reportPhoneInput');
+    if (document.activeElement !== reportPhoneInput) reportPhoneInput.value = reportPhone;
+    const thresholdInput = document.getElementById('thresholdInput');
+    if (document.activeElement !== thresholdInput) thresholdInput.value = dryThreshold;
+
+    if(pump !== currentPumpState) renderPumpState(pump);
+
+    const isDry = soilPercent < dryThreshold;
+    const bigStatus = document.getElementById('bigStatus');
+    const bigStatusSub = document.getElementById('bigStatusSub');
+    const dryBanner = document.getElementById('dryBanner');
+    const soilValEl = document.getElementById('soilVal');
+
+    if(isDry){
+      bigStatus.textContent = 'SOIL DRY'; bigStatus.classList.add('danger');
+      bigStatusSub.textContent = 'Below ' + dryThreshold + '% — SMS alert sent to field contact';
+      dryBanner.style.display = 'flex';
+      soilValEl.className = 'value danger';
+    } else {
+      bigStatus.textContent = 'SOIL HEALTHY'; bigStatus.classList.remove('danger');
+      bigStatusSub.textContent = 'Moisture above the ' + dryThreshold + '% threshold';
+      dryBanner.style.display = 'none';
+      soilValEl.className = 'value ok';
+    }
+
+    updateRing(soilPercent, isDry);
+
+    // Client-side edge-detect: log a dry-alert entry as a redundant record
+    // alongside whatever the SMS/device side already tracks.
+    if(isDry && !prevIsDry){
+      historyRef.push({
+        type: 'dry_alert',
+        timestamp: firebase.database.ServerValue.TIMESTAMP,
+        soilPercent: soilPercent,
+        source: 'dashboard-edge-detect'
+      });
+    }
+    prevIsDry = isDry;
+
+  }, (err) => {
+    console.error('Firebase read failed:', err);
+    setLive(false);
+  });
+
+  setTimeout(() => {
+    if(!hasReceivedData){
+      connTextEl.textContent = 'NO RESPONSE';
+      document.getElementById('bigStatus').textContent = 'NO DATA';
+      document.getElementById('bigStatusSub').textContent = 'Could not reach ' + DB_PATH + ' — check Firebase rules or device connectivity';
+    }
+  }, 8000);
+
+  // ---------------- Activity log listener ----------------
+  historyRef.limitToLast(30).on('value', (snapshot) => {
+    const historyList = document.getElementById('historyList');
+    const historyCount = document.getElementById('historyCount');
+    const entries = [];
+    snapshot.forEach(child => { entries.push(child.val()); });
+    entries.reverse();
+
+    historyCount.textContent = entries.length + ' event' + (entries.length === 1 ? '' : 's');
+
+    if(entries.length === 0){
+      historyList.innerHTML = '<div class="history-empty"><span class="big">◎</span>No events recorded yet.</div>';
+      return;
+    }
+
+    historyList.innerHTML = entries.map(e => {
+      const ts = e.timestamp ? Number(e.timestamp) : null;
+      const full = ts ? new Date(ts).toLocaleString(undefined, {
+        year:'numeric', month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit'
+      }) : 'Unknown time';
+      const ago = ts ? timeAgo(ts) : '';
+      const isDry = e.type === 'dry_alert';
+      const icClass = isDry ? 'dry' : 'pump';
+      const icon = isDry ? '🌵' : '🚿';
+      const tag = isDry ? 'SOIL DRY (' + (e.soilPercent ?? '--') + '%)' : (e.type || 'EVENT').toUpperCase();
+      return `<div class="history-item">
+        <div class="h-ic ${icClass}">${icon}</div>
+        <div class="h-body">
+          <div class="h-tag">${tag}</div>
+          <div class="h-time">${full}</div>
+        </div>
+        <div class="h-ago">${ago}</div>
+      </div>`;
+    }).join('');

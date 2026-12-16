@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NXT GPS Tracker · Nishant Shrestha</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root{
+    --navy-900:#0b1220;
+    --navy-800:#111c33;
+    --navy-700:#17233d;
+    --blue-accent:#2f6fed;
+    --blue-soft:#e8f0ff;
+    --red-accent:#e0342b;
+    --red-soft:#fdeceb;
+    --amber:#f0a422;
+    --green:#1fa971;
+    --ink:#101828;
+    --ink-soft:#5b6577;
+    --line:#e6e9f0;
+    --paper:#f6f7fb;
+    --card:#ffffff;
+    --mono: "JetBrains Mono","SFMono-Regular",Consolas,monospace;
+    --sans: "Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    background:var(--paper);
+    color:var(--ink);
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+  }
+
+  /* ---------- Header ---------- */
+  header.topbar{
+    background:linear-gradient(180deg,var(--navy-800),var(--navy-900));
+    color:#fff;
+    padding:14px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    border-bottom:1px solid rgba(255,255,255,0.06);
+    flex-wrap:wrap;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .brand-mark{
+    width:38px;height:38px;border-radius:10px;
+    background:radial-gradient(circle at 30% 30%, #4f8bff, #1c3f9e 70%);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.08), 0 4px 14px rgba(47,111,237,0.45);
+    flex-shrink:0;
+  }
+  .brand-mark svg{width:20px;height:20px;}
+  .brand-text h1{
+    font-size:18px;
+    font-weight:700;
+    letter-spacing:0.2px;
+    margin:0;
+    line-height:1.15;
+  }
+  .brand-text .tagline{
+    font-size:11px;
+    color:#9fb3d6;
+    text-transform:uppercase;
+    letter-spacing:1.4px;
+    font-weight:600;
+    margin-top:2px;
+  }
+  .brand-text .tagline b{color:#7fb0ff;font-weight:700;}
+  .topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .pill{
+    display:flex;align-items:center;gap:7px;
+    padding:8px 14px;border-radius:999px;
+    font-size:12.5px;font-weight:700;
+    letter-spacing:0.2px;
+  }
+  .pill-live{
+    background:linear-gradient(180deg,#3fd08a,#1fa971);
+    color:#052e1c;
+  }
+  .pill-offline{
+    background:linear-gradient(180deg,#ffb199,#e0342b);
+    color:#3a0c06;
+  }
+  .pill .dot{
+    width:7px;height:7px;border-radius:50%;background:currentColor;
+    animation:pulse 1.4s infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.25;}}
+  .btn-admin{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.25);
+    color:#fff;
+    padding:8px 16px;
+    border-radius:8px;
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .btn-admin:hover{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.45);}
+
+  /* ---------- Config bar ---------- */
+  .config-bar{
+    background:var(--navy-700);
+    padding:10px 24px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+    border-bottom:1px solid rgba(255,255,255,0.06);
+  }
+  .config-bar label{
+    color:#9fb3d6;font-size:11.5px;font-weight:700;
+    display:flex;align-items:center;gap:6px;
+  }
+  .config-bar input{
+    background:#0e1830;
+    border:1px solid rgba(255,255,255,0.15);
+    color:#e8edf7;
+    padding:6px 10px;
+    border-radius:7px;
+    font-size:12px;
+    font-family:var(--mono);
+    width:150px;
+  }
+  .config-bar input:focus{outline:2px solid var(--blue-accent);}
+  .config-bar button{
+    background:var(--blue-accent);
+    color:#fff;
+    border:none;
+    padding:7px 14px;
+    border-radius:7px;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .config-bar button:hover{background:#2159c9;}
+  .config-note{color:#7789ab;font-size:11px;}
+
+  /* ---------- Layout ---------- */
+  main{
+    flex:1;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 400px;
+    gap:18px;
+    padding:18px;
+  }
+  @media (max-width:980px){
+    main{grid-template-columns:1fr;}
+  }
+
+  .map-panel{
+    position:relative;
+    border-radius:14px;
+    overflow:hidden;
+    border:1px solid var(--line);
+    box-shadow:0 1px 2px rgba(16,24,40,0.04);
+    background:#fff;
+    min-height:520px;
+  }
+  #map{
+    height:100%;
+    width:100%;
+    min-height:520px;
+  }
+
+  .map-legend{
+    position:absolute;
+    left:14px;bottom:14px;
+    z-index:500;
+    background:rgba(255,255,255,0.96);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 14px;
+    font-size:12px;
+    display:flex;
+    gap:16px;
+    box-shadow:0 4px 14px rgba(16,24,40,0.12);
+  }
+  .legend-item{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--ink);}
+  .legend-dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 3px rgba(0,0,0,0.05);}
+  .legend-dot.start{background:var(--red-accent);}
+  .legend-dot.live{background:var(--blue-accent);}
+  .legend-line{width:22px;height:0;border-top:3px dashed #98a6c0;display:inline-block;}
+
+  .map-badge{
+    position:absolute;top:14px;left:14px;z-index:500;
+    background:rgba(11,18,32,0.85);
+    color:#fff;
+    padding:7px 12px;
+    border-radius:8px;
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:0.3px;
+    display:flex;align-items:center;gap:7px;
+  }
+  .map-badge .lv-dot{width:7px;height:7px;border-radius:50%;background:#3ddc84;animation:pulse 1.4s infinite;}
+  .map-badge.err{background:rgba(224,52,43,0.9);}
+  .map-badge.err .lv-dot{background:#fff;animation:none;}
+
+  /* ---------- Side panel ---------- */
+  .side{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    min-width:0;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px 22px;
+    box-shadow:0 1px 2px rgba(16,24,40,0.04);
+  }
+  .card-title{
+    display:flex;align-items:center;gap:9px;
+    font-size:16px;font-weight:700;color:var(--ink);
+    margin:0 0 16px 0;
+  }
+  .card-title .ico{
+    width:26px;height:26px;border-radius:7px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--blue-soft);
+    color:var(--blue-accent);
+    font-size:14px;
+  }
+
+  .tele-row{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:11px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .tele-row:last-of-type{border-bottom:none;}
+  .tele-label{
+    display:flex;align-items:center;gap:10px;
+    font-size:13.5px;color:var(--ink-soft);font-weight:600;
+  }
+  .tele-label .ic{
+    width:28px;height:28px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;
+    flex-shrink:0;
+  }
+  .ic.clock{background:#e9f0ff;}
+  .ic.speed{background:#fff5e0;}
+  .ic.sat{background:#e6f8f5;}
+  .ic.batt{background:#e8f8ee;}
+  .ic.geo{background:#eef0f4;}
+  .tele-val{
+    font-size:14.5px;font-weight:700;color:var(--ink);
+    font-family:var(--mono);
+  }
+  .tele-val.accent{color:var(--blue-accent);}
+
+  .btn-row{display:flex;gap:12px;margin-top:18px;}
+  .btn{
+    flex:1;
+    padding:12px 14px;
+    border-radius:9px;
+    font-size:13.5px;
+    font-weight:700;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid transparent;
+    transition:all .15s ease;
+  }
+  .btn-start{
+    background:var(--blue-accent);
+    color:#fff;
+  }
+  .btn-start:hover{background:#2159c9;}
+  .btn-start:disabled{background:#9db6ea;cursor:not-allowed;}
+  .btn-clear{
+    background:#fff;
+    color:var(--red-accent);
+    border-color:#f3c9c6;
+  }
+  .btn-clear:hover{background:var(--red-soft);}
+
+  .timeline{
+    display:flex;flex-direction:column;gap:9px;
+    max-height:270px;overflow-y:auto;
+    margin-top:4px;
+    padding-right:4px;
+  }
+  .timeline::-webkit-scrollbar{width:6px;}
+  .timeline::-webkit-scrollbar-thumb{background:#d7dce6;border-radius:3px;}
+  .timeline-empty{
+    color:var(--ink-soft);font-size:12.5px;text-align:center;padding:24px 10px;
+  }
+
+  .log-item{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:11px 13px;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .log-item:hover{border-color:#c7d3ea;background:#eef2fb;}
+  .log-item.is-start{border-left:3px solid var(--red-accent);}
+  .log-item.is-latest{border-left:3px solid var(--blue-accent);}
+  .log-left{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .log-time{font-size:12.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .log-tag{
+    font-size:9.5px;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;
+    padding:1px 7px;border-radius:5px;
+  }
+  .log-tag.start{background:var(--red-soft);color:var(--red-accent);}
+  .log-tag.live{background:var(--blue-soft);color:var(--blue-accent);}
+  .log-meta{font-size:12px;color:var(--ink-soft);display:flex;gap:10px;flex-wrap:wrap;}
+  .log-chev{color:#a6b0c3;font-size:15px;}
+
+  footer.statusbar{
+    background:var(--navy-900);
+    color:#9fb3d6;
+    font-size:12px;
+    padding:9px 24px;
+    display:flex;justify-content:space-between;align-items:center;
+    flex-wrap:wrap;gap:6px;
+  }
+  footer.statusbar b{color:#fff;}
+  footer.statusbar .right{color:#7789ab;}
+
+  .leaflet-popup-content-wrapper{border-radius:10px;}
+  .popup-title{font-weight:700;font-size:13px;margin-bottom:2px;}
+  .popup-title.start{color:var(--red-accent);}
+  .popup-title.live{color:var(--blue-accent);}
+  .popup-time{font-size:11px;color:var(--ink-soft);margin-bottom:6px;}
+  .popup-row{font-size:12px;margin-top:2px;}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2C8 2 4.8 5.1 4.8 9.2C4.8 14.3 12 22 12 22C12 22 19.2 14.3 19.2 9.2C19.2 5.1 16 2 12 2Z" stroke="white" stroke-width="1.6"/>
+        <circle cx="12" cy="9.2" r="2.6" fill="white"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>NXT Gps Tracker</h1>
+      <div class="tagline">Live Fleet Telemetry &nbsp;·&nbsp; by <b>Nishant Shrestha</b></div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="pill pill-offline" id="status-pill"><span class="dot"></span><span id="status-text">Connecting…</span></div>
+    <button class="btn-admin">Admin Login</button>
+  </div>
+</header>
+
+<!-- ThingSpeak connection config -->
+<div class="config-bar">
+  <label>Channel ID <input type="text" id="cfg-channel" placeholder="e.g. 123456"></label>
+  <label>Read API Key <input type="text" id="cfg-key" placeholder="optional for public channels"></label>
+  <label>Poll (sec) <input type="text" id="cfg-interval" value="10" style="width:50px;"></label>
+  <button id="cfg-apply">Connect</button>
+  <span class="config-note">field1 = lat · field2 = lng · field3 = speed · field4 = sats · field5 = battery (edit in script if different)</span>
+</div>
+
+<main>
+  <div class="map-panel">
+    <div class="map-badge" id="map-badge"><span class="lv-dot"></span><span id="badge-text">Waiting for first fix…</span></div>
+    <div id="map"></div>
+    <div class="map-legend">
+      <div class="legend-item"><span class="legend-dot start"></span>Start point</div>
+      <div class="legend-item"><span class="legend-line"></span>Travelled path</div>
+      <div class="legend-item"><span class="legend-dot live"></span>Live position</div>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <p class="card-title"><span class="ico">📡</span>Telemetry Monitoring</p>
+
+      <div class="tele-row">
+        <div class="tele-label"><span class="ic clock">🕐</span>Last Ping</div>
+        <div class="tele-val accent" id="v-time">--:--:-- --</div>
+      </div>
+      <div class="tele-row">
+        <div class="tele-label"><span class="ic speed">⚡</span>Speed</div>
+        <div class="tele-val" id="v-speed">-- km/h</div>
+      </div>
+      <div class="tele-row">
+        <div class="tele-label"><span class="ic sat">🛰️</span>Satellite Connected</div>
+        <div class="tele-val" id="v-sat">-- Fixed</div>
+      </div>
+      <div class="tele-row">
+        <div class="tele-label"><span class="ic batt">🔋</span>Battery Voltage</div>
+        <div class="tele-val" id="v-batt">-- V</div>
+      </div>
+      <div class="tele-row">
+        <div class="tele-label"><span class="ic geo">📍</span>GPS Coordinates</div>
+        <div class="tele-val" id="v-coord">--, --</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-start" id="btn-start">▶ Start Tracking</button>
+        <button class="btn btn-clear" id="btn-clear">🗑 Clear Tracking</button>
+      </div>
+    </div>
+
+    <div class="card" style="flex:1;display:flex;flex-direction:column;">
+      <p class="card-title"><span class="ico" style="background:var(--red-soft);color:var(--red-accent);">🕓</span>Historical Log Timeline</p>
+      <div class="timeline" id="timeline"><div class="timeline-empty">No fixes received yet</div></div>
+    </div>
+  </div>
+</main>
+
+<footer class="statusbar">
+  <div>NXT Gps Tracker: <b>by Nishant Shrestha</b></div>
+  <div class="right">ESP32 + NEO-6M · ThingSpeak Feed · © 2026</div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* =========================================================
+   CONFIG — fill these in, or use the Connect bar in the UI
+========================================================= */
+let CHANNEL_ID = '';      // e.g. '2345678'
+let READ_API_KEY = '';    // leave blank if channel is public
+let POLL_SECONDS = 10;    // matches your original 10s interval
+
+// Field mapping — change indices here if your ESP32 sketch
+// writes fields in a different order
+const FIELD_MAP = {
+  lat:   'field1',
+  lng:   'field2',
+  speed: 'field3',   // optional
+  sats:  'field4',   // optional
+  batt:  'field5'    // optional
+};
+
+/* =========================================================
+   STATE
+========================================================= */
+let history = [];
+let pollTimer = null;
+let firstFixReceived = false;
+let lastFeedId = null;
+
+/* =========================================================
+   MAP SETUP
+========================================================= */
+const map = L.map('map', { zoomControl: true }).setView([26.6636, 87.2718], 15); // default Itahari view until first fix
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+function pinIcon(color){
+  return L.divIcon({
+    className: '',
+    html: `<div style="width:26px;height:26px;transform:translate(-13px,-24px);">
+      <svg viewBox="0 0 24 24" width="26" height="26">
+        <path d="M12 0C6.9 0 2.8 4.1 2.8 9.2C2.8 15.8 12 24 12 24C12 24 21.2 15.8 21.2 9.2C21.2 4.1 17.1 0 12 0Z" fill="${color}" stroke="white" stroke-width="1.2"/>
+        <circle cx="12" cy="9.2" r="3.6" fill="white"/>
+      </svg>
+    </div>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 24],
+    popupAnchor: [0, -22]
+  });
+}
+const startIcon = pinIcon('#e0342b');
+const liveIcon  = pinIcon('#2f6fed');
+
+let startMarker = null;
+let liveMarker = null;
+let traveled = null;
+
+/* =========================================================
+   UI HELPERS
+========================================================= */
+function fmtTime(d){
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+}
+function fmtDate(d){
+  return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+}
+function setStatus(online, text){
+  const pill = document.getElementById('status-pill');
+  const badge = document.getElementById('map-badge');
+  pill.className = 'pill ' + (online ? 'pill-live' : 'pill-offline');
+  document.getElementById('status-text').textContent = text;
+  badge.className = 'map-badge' + (online ? '' : ' err');
+  document.getElementById('badge-text').textContent = online ? 'Live · Receiving fixes' : text;
+}
+
+function popupHTML(kind, entry){
+  const label = kind === 'start' ? 'Start Point' : 'Live Position';
+  const cls = kind === 'start' ? 'start' : 'live';
+  return `<div class="popup-title ${cls}">${label}</div>
+    <div class="popup-time">${fmtDate(entry.date)}, ${fmtTime(entry.date)}</div>
+    <div class="popup-row"><b>Speed:</b> ${entry.speed !== null ? entry.speed.toFixed(1) + ' km/h' : '—'}</div>
+    <div class="popup-row"><b>Satellites:</b> ${entry.sats !== null ? entry.sats + ' Fixed' : '—'}</div>`;
+}
+
+function updateTelemetry(entry){
+  document.getElementById('v-time').textContent = fmtTime(entry.date);
+  document.getElementById('v-speed').textContent = entry.speed !== null ? entry.speed.toFixed(1) + ' km/h' : '-- km/h';
+  document.getElementById('v-sat').textContent = entry.sats !== null ? entry.sats + ' Fixed' : '-- Fixed';
+  document.getElementById('v-batt').textContent = entry.batt !== null ? entry.batt.toFixed(2) + ' V' : '-- V';
+  document.getElementById('v-coord').textContent = entry.lat.toFixed(5) + ', ' + entry.lng.toFixed(5);
+}
+
+function renderTimeline(){
+  const el = document.getElementById('timeline');
+  if (history.length === 0){
+    el.innerHTML = '<div class="timeline-empty">No fixes received yet</div>';
+    return;
+  }
+  el.innerHTML = '';
+  const items = [...history].reverse();
+  items.forEach((entry, i) => {
+    const isLatest = i === 0;
+    const isStart = i === items.length - 1;
+    const div = document.createElement('div');
+    div.className = 'log-item' + (isLatest ? ' is-latest' : '') + (isStart ? ' is-start' : '');
+    div.innerHTML = `
+      <div class="log-left">
+        <div class="log-time">
+          ${fmtDate(entry.date)}, ${fmtTime(entry.date)}
+          ${isLatest ? '<span class="log-tag live">Live</span>' : ''}
+          ${isStart ? '<span class="log-tag start">Start</span>' : ''}
+        </div>
+        <div class="log-meta">
+          <span>⚡ ${entry.speed !== null ? entry.speed.toFixed(1) + ' km/h' : '—'}</span>
+          <span>🛰️ ${entry.sats !== null ? entry.sats + ' Fixed' : '—'}</span>
+        </div>
+      </div>
+      <div class="log-chev">›</div>`;
+    div.addEventListener('click', () => {
+      map.panTo([entry.lat, entry.lng]);
+      liveMarker.setLatLng([entry.lat, entry.lng]);
+      liveMarker.bindPopup(popupHTML(isStart ? 'start' : 'live', entry)).openPopup();
+    });
+    el.appendChild(div);
+  });
+}
+
+/* =========================================================
+   FEED HANDLING
+========================================================= */
+function handleFeed(feed){
+  if (!feed) return;
+  // Skip if it's the same reading as last time (ThingSpeak "last" can repeat)
+  if (feed.entry_id !== undefined && feed.entry_id === lastFeedId) return;
+  lastFeedId = feed.entry_id;
+
+  const lat = parseFloat(feed[FIELD_MAP.lat]);
+  const lng = parseFloat(feed[FIELD_MAP.lng]);
+  if (isNaN(lat) || isNaN(lng)) return; // no valid fix yet
+
+  const entry = {
+    lat, lng,
+    date: feed.created_at ? new Date(feed.created_at) : new Date(),
+    speed: feed[FIELD_MAP.speed] !== undefined && feed[FIELD_MAP.speed] !== null ? parseFloat(feed[FIELD_MAP.speed]) : null,
+    sats:  feed[FIELD_MAP.sats]  !== undefined && feed[FIELD_MAP.sats]  !== null ? parseInt(feed[FIELD_MAP.sats])   : null,
+    batt:  feed[FIELD_MAP.batt]  !== undefined && feed[FIELD_MAP.batt]  !== null ? parseFloat(feed[FIELD_MAP.batt]) : null,
+  };
+  history.push(entry);
+
+  const latLng = [lat, lng];
+
+  if (!firstFixReceived){
+    // First real fix -> plant the red start pin
+    firstFixReceived = true;
+    startMarker = L.marker(latLng, { icon: startIcon, zIndexOffset: 500 }).addTo(map);
+    startMarker.bindPopup(popupHTML('start', entry));
+    liveMarker = L.marker(latLng, { icon: liveIcon, zIndexOffset: 600 }).addTo(map);
+    traveled = L.polyline([latLng], { color: '#2f6fed', weight: 4, opacity: 0.85 }).addTo(map);
+    map.setView(latLng, 17);
+  } else {
+    liveMarker.setLatLng(latLng);
+    traveled.addLatLng(latLng);
+    map.panTo(latLng, { animate: true, duration: 0.6 });
+  }
+  liveMarker.bindPopup(popupHTML('live', entry));
+
+  updateTelemetry(entry);
+  renderTimeline();
+  setStatus(true, 'Live · Receiving fixes');
+}
+
+function buildUrl(){
+  let url = `https://api.thingspeak.com/channels/${3439401}/feeds/last.json?timezone=Asia%2FKathmandu`;
+  if (READ_API_KEY) url += `&api_key=${READ_API_KEY}`;
+  return url;
+}
+
+function fetchData(){
+  if (!CHANNEL_ID){
+    setStatus(false, 'Enter a Channel ID above to connect');
+    return;
+  }
+  fetch(buildUrl())
+    .then(res => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(data => {
+      // ThingSpeak's /feeds/last.json returns the feed object directly
+      handleFeed(data);
+    })
+    .catch(err => {
+      console.error('Error fetching ThingSpeak data:', err);
+      setStatus(false, 'Connection error — check Channel ID / API key');
+    });
+}
+
+/* =========================================================
+   CONTROLS
+========================================================= */
+function startPolling(){
+  clearInterval(pollTimer);
+  fetchData();
+  pollTimer = setInterval(fetchData, POLL_SECONDS * 1000);
+  document.getElementById('btn-start').textContent = '● Tracking…';
+  document.getElementById('btn-start').disabled = true;
+}
+
+function clearTracking(){
+  clearInterval(pollTimer);
+  history = [];
+  firstFixReceived = false;
+  lastFeedId = null;
+  if (startMarker) map.removeLayer(startMarker);
+  if (liveMarker) map.removeLayer(liveMarker);
+  if (traveled) map.removeLayer(traveled);
+  startMarker = liveMarker = traveled = null;
+  document.getElementById('v-time').textContent = '--:--:-- --';
+  document.getElementById('v-speed').textContent = '-- km/h';
+  document.getElementById('v-sat').textContent = '-- Fixed';
+  document.getElementById('v-batt').textContent = '-- V';
+  document.getElementById('v-coord').textContent = '--, --';
+  renderTimeline();
+  document.getElementById('btn-start').textContent = '▶ Start Tracking';
+  document.getElementById('btn-start').disabled = false;
+  setStatus(false, 'Stopped');
+}
+
+document.getElementById('btn-start').addEventListener('click', startPolling);
+document.getElementById('btn-clear').addEventListener('click', clearTracking);
+
+document.getElementById('cfg-apply').addEventListener('click', () => {
+  CHANNEL_ID = document.getElementById('cfg-channel').value.trim();
+  READ_API_KEY = document.getElementById('cfg-key').value.trim();
+  const iv = parseInt(document.getElementById('cfg-interval').value.trim());
+  POLL_SECONDS = isNaN(iv) || iv < 2 ? 10 : iv;
+  clearTracking();
+  startPolling();
+});
+
+setStatus(false, 'Enter a Channel ID above to connect');
+</script>
+</body>
+</html>
